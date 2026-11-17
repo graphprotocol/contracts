@@ -2,6 +2,7 @@
 pragma solidity ^0.8.27;
 
 import { GNSHelpers } from "../shared/GNSHelpers.t.sol";
+import { IL2GNSLike } from "../interfaces/IL2GNSLike.sol";
 
 contract ZeroSignalUpgradeTest is GNSHelpers {
     // Arbitrum One values at block 525117980:
@@ -66,5 +67,79 @@ contract ZeroSignalUpgradeTest is GNSHelpers {
 
         assertGt(_subgraph(subgraphId).vSignal, 0);
         assertEq(_subgraph(subgraphId).nSignal, nSignal);
+    }
+
+    function _strand(uint256 subgraphId) internal {
+        // `subgraphs` mapping is at slot 18, vSignal is the first field of the struct
+        vm.store(address(gns), keccak256(abi.encode(subgraphId, uint256(18))), bytes32(0));
+        assertEq(_subgraph(subgraphId).vSignal, 0);
+    }
+
+    function test_MintSignal_RevertWhen_SubgraphStranded() public {
+        vm.skip(_isPrePort());
+        _liveConfig();
+        uint256 subgraphId = _publishNewSubgraph(me, DEPLOYMENT_ID_0);
+        vm.prank(me);
+        gns.mintSignal(subgraphId, 1000 ether, 0);
+        _strand(subgraphId);
+
+        vm.prank(governor);
+        grt.mint(other, 100 ether);
+        vm.startPrank(other);
+        grt.approve(address(gns), type(uint256).max);
+        vm.expectRevert(bytes("GNS: Subgraph has no version signal"));
+        gns.mintSignal(subgraphId, 100 ether, 0);
+        vm.stopPrank();
+    }
+
+    function test_TokensToNSignal_RevertWhen_SubgraphStranded() public {
+        vm.skip(_isPrePort());
+        _liveConfig();
+        uint256 subgraphId = _publishNewSubgraph(me, DEPLOYMENT_ID_0);
+        vm.prank(me);
+        gns.mintSignal(subgraphId, 1000 ether, 0);
+        _strand(subgraphId);
+
+        vm.expectRevert(bytes("GNS: Subgraph has no version signal"));
+        gns.tokensToNSignal(subgraphId, 100 ether);
+    }
+
+    function test_MintSignal_FirstDepositIsOneToOne() public {
+        vm.skip(_isPrePort());
+        _liveConfig();
+        uint256 subgraphId = _publishNewSubgraph(me, DEPLOYMENT_ID_0);
+        assertEq(_subgraph(subgraphId).vSignal, 0);
+        assertEq(_subgraph(subgraphId).nSignal, 0);
+
+        vm.prank(me);
+        gns.mintSignal(subgraphId, 1000 ether, 0);
+
+        assertGt(_subgraph(subgraphId).vSignal, 0);
+        assertEq(gns.getCuratorSignal(subgraphId, me), _subgraph(subgraphId).vSignal);
+    }
+
+    function test_ReceiveCuratorBalance_RefundsWhen_SubgraphStranded() public {
+        vm.skip(_isPrePort());
+        uint256 l1SubgraphId = _l1SubgraphId();
+        _transferMockSubgraphFromL1(l1SubgraphId, L1_CURATED_TOKENS);
+        uint256 l2SubgraphId = gns.getAliasedL2SubgraphID(l1SubgraphId);
+        _strand(l2SubgraphId);
+        uint256 nSignalBefore = _subgraph(l2SubgraphId).nSignal;
+        assertGt(nSignalBefore, 0);
+        uint256 balanceBefore = grt.balanceOf(other);
+
+        uint256 amount = 10 ether;
+        vm.expectEmit(address(gns));
+        emit IL2GNSLike.CuratorBalanceReturnedToBeneficiary(l1SubgraphId, other, amount);
+        gatewayMock.deliver(
+            address(gns),
+            l1GNS,
+            amount,
+            _callhookData(RECEIVE_CURATOR_BALANCE_CODE, l1SubgraphId, other)
+        );
+
+        assertEq(grt.balanceOf(other), balanceBefore + amount);
+        assertEq(_subgraph(l2SubgraphId).nSignal, nSignalBefore);
+        assertEq(gns.getCuratorSignal(l2SubgraphId, other), 0);
     }
 }

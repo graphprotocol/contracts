@@ -616,9 +616,13 @@ abstract contract GNS is GNSV3Storage, GraphUpgradeable, IGNS, Multicall {
     function vSignalToNSignal(uint256 _subgraphID, uint256 _vSignalIn) public view override returns (uint256) {
         SubgraphData storage subgraphData = _getSubgraphData(_subgraphID);
 
-        // Handle initialization by using 1:1 version to name signal
         if (subgraphData.vSignal == 0) {
-            return _vSignalIn;
+            // Handle initialization by using 1:1 version to name signal
+            if (subgraphData.nSignal == 0) {
+                return _vSignalIn;
+            }
+            // Name signal without version signal backing it can't be priced
+            revert("GNS: Subgraph has no version signal");
         }
 
         return (subgraphData.nSignal * _vSignalIn) / subgraphData.vSignal;

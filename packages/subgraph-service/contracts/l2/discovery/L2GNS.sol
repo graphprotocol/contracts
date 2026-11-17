@@ -310,9 +310,11 @@ contract L2GNS is GNS, L2GNSV1Storage, IL2GNS {
             uint256 tokensAfter = curation.tokensToSignalToTokensNoTax(subgraphData.subgraphDeploymentID, _tokensIn);
             roundingError = ((_tokensIn - tokensAfter) * MAX_PPM) / _tokensIn;
         }
+        // A subgraph with name signal but no version signal can't price new deposits
+        bool stranded = subgraphData.vSignal == 0 && subgraphData.nSignal != 0;
         // If subgraph transfer wasn't finished, we should send the tokens to the curator
         // forge-lint: disable-next-line(uninitialized-local)
-        if (!transferData.l2Done || subgraphData.disabled || roundingError > MAX_ROUNDING_ERROR) {
+        if (!transferData.l2Done || subgraphData.disabled || stranded || roundingError > MAX_ROUNDING_ERROR) {
             // forge-lint: disable-next-line(erc20-unchecked-transfer)
             graphToken().transfer(_curator, _tokensIn);
             // forge-lint: disable-next-line(reentrancy-events)
