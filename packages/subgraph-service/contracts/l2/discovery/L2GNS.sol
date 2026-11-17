@@ -180,6 +180,7 @@ contract L2GNS is GNS, L2GNSV1Storage, IL2GNS {
      * @dev This is similar to the one in the base GNS, but skips the check for
      * a subgraph to be pre-curated and includes slippage protection
      * via the _signalOutMin parameter to protect against inflation attacks.
+     * Reverts when the upgrade would leave name signal without version signal.
      * @param _subgraphID Subgraph ID
      * @param _subgraphDeploymentID Subgraph deployment ID of the new version
      * @param _versionMetadata IPFS hash for the subgraph version metadata
@@ -226,6 +227,7 @@ contract L2GNS is GNS, L2GNSV1Storage, IL2GNS {
             // Buy all signal from the new deployment
             // forge-lint: disable-next-line(unused-return)
             (subgraphData.vSignal, ) = curation.mint(_subgraphDeploymentID, tokensWithTax, _signalOutMin);
+            require(subgraphData.vSignal != 0, "GNS: Upgrade minted no signal");
 
             // forge-lint: disable-next-line(reentrancy-events)
             emit SubgraphUpgraded(_subgraphID, subgraphData.vSignal, tokensWithTax, _subgraphDeploymentID);
