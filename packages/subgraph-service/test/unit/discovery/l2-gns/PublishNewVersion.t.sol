@@ -160,19 +160,19 @@ contract PublishNewVersionTest is GNSHelpers {
         gns.publishNewVersion(subgraphId, DEPLOYMENT_ID_1, _versionMetadata(DEPLOYMENT_ID_1), minSignalWithSlippage);
     }
 
-    function test_PublishNewVersion_L1VersionWhenNotPreCurated() public {
-        vm.expectEmit(address(gns));
-        emit IL2GNSLike.SubgraphVersionUpdated(subgraphId, DEPLOYMENT_ID_1, _versionMetadata(DEPLOYMENT_ID_1));
-        vm.prank(me);
-        gns.publishNewVersion(subgraphId, DEPLOYMENT_ID_1, _versionMetadata(DEPLOYMENT_ID_1));
-    }
+    function test_PublishNewVersion_RevertWhen_ThreeArgVersionCalled() public {
+        vm.skip(_isPrePort());
 
-    function test_PublishNewVersion_RevertWhen_L1VersionPreCurated() public {
         vm.prank(me);
-        curation.mint(DEPLOYMENT_ID_1, TOKENS_1000, 0);
-
-        vm.expectRevert(bytes("GNS: Owner cannot point to a subgraphID that has been pre-curated"));
-        vm.prank(me);
-        gns.publishNewVersion(subgraphId, DEPLOYMENT_ID_1, _versionMetadata(DEPLOYMENT_ID_1));
+        (bool success, ) = address(gns).call(
+            abi.encodeWithSignature(
+                "publishNewVersion(uint256,bytes32,bytes32)",
+                subgraphId,
+                DEPLOYMENT_ID_1,
+                _versionMetadata(DEPLOYMENT_ID_1)
+            )
+        );
+        assertFalse(success);
+        assertEq(_subgraph(subgraphId).subgraphDeploymentID, DEPLOYMENT_ID_0);
     }
 }

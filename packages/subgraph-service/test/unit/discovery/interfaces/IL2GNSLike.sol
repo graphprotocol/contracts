@@ -69,8 +69,6 @@ interface IL2GNSLike {
         bytes32 subgraphMetadata
     ) external;
 
-    function publishNewVersion(uint256 subgraphID, bytes32 subgraphDeploymentID, bytes32 versionMetadata) external;
-
     function publishNewVersion(
         uint256 subgraphID,
         bytes32 subgraphDeploymentID,

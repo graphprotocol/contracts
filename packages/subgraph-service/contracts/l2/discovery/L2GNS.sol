@@ -177,8 +177,7 @@ contract L2GNS is GNS, L2GNSV1Storage, IL2GNS {
 
     /**
      * @notice Publish a new version of an existing subgraph.
-     * @dev This is similar to the one in the base GNS, but skips the check for
-     * a subgraph to be pre-curated and includes slippage protection
+     * @dev Does not require the new deployment to be un-curated, and includes slippage protection
      * via the _signalOutMin parameter to protect against inflation attacks.
      * Reverts when the upgrade would leave name signal without version signal.
      * @param _subgraphID Subgraph ID

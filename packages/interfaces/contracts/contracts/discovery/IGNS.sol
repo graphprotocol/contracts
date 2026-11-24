@@ -93,14 +93,6 @@ interface IGNS {
     ) external;
 
     /**
-     * @notice Publish a new version of an existing subgraph.
-     * @param subgraphID Subgraph ID
-     * @param subgraphDeploymentID Subgraph deployment ID of the new version
-     * @param versionMetadata IPFS hash for the subgraph version metadata
-     */
-    function publishNewVersion(uint256 subgraphID, bytes32 subgraphDeploymentID, bytes32 versionMetadata) external;
-
-    /**
      * @notice Deprecate a subgraph. The bonding curve is destroyed, the vSignal is burned, and the GNS
      * contract holds the GRT from burning the vSignal, which all curators can withdraw manually.
      * Can only be done by the subgraph owner.

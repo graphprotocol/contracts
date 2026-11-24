@@ -296,67 +296,6 @@ abstract contract GNS is GNSV3Storage, GraphUpgradeable, IGNS, Multicall {
 
     /**
      * @inheritdoc IGNS
-     */
-    function publishNewVersion(
-        uint256 _subgraphID,
-        bytes32 _subgraphDeploymentID,
-        bytes32 _versionMetadata
-    ) external virtual override notPaused onlySubgraphAuth(_subgraphID) {
-        // Perform the upgrade from the current subgraph deployment to the new one.
-        // This involves burning all signal from the old deployment and using the funds to buy
-        // from the new deployment.
-        // This will also make the change to target to the new deployment.
-
-        // Subgraph check
-        SubgraphData storage subgraphData = _getSubgraphOrRevert(_subgraphID);
-
-        // New subgraph deployment must be non-empty
-        require(_subgraphDeploymentID != 0, "GNS: Cannot set deploymentID to 0 in publish");
-
-        // New subgraph deployment must be different than current
-        require(
-            _subgraphDeploymentID != subgraphData.subgraphDeploymentID,
-            "GNS: Cannot publish a new version with the same subgraph deployment ID"
-        );
-
-        // This is to prevent the owner from front running its name curators signal by posting
-        // its own signal ahead, bringing the name curators in, and dumping on them
-        ICuration curation = curation();
-        require(
-            !curation.isCurated(_subgraphDeploymentID),
-            "GNS: Owner cannot point to a subgraphID that has been pre-curated"
-        );
-
-        // Move all signal from previous version to new version
-        // NOTE: We will only do this as long as there is signal on the subgraph
-        if (subgraphData.nSignal != 0) {
-            // Burn all version signal in the name pool for tokens (w/no slippage protection)
-            // Sell all signal from the old deployment
-            uint256 tokens = curation.burn(subgraphData.subgraphDeploymentID, subgraphData.vSignal, 0);
-
-            // Take the owner cut of the curation tax, add it to the total
-            // Upgrade is only callable by the owner, we assume then that msg.sender = owner
-            address subgraphOwner = msg.sender;
-            uint256 tokensWithTax = _chargeOwnerTax(tokens, subgraphOwner, curation.curationTaxPercentage());
-
-            // Update pool: constant nSignal, vSignal can change (w/no slippage protection)
-            // Buy all signal from the new deployment
-            // forge-lint: disable-next-line(unused-return)
-            (subgraphData.vSignal, ) = curation.mint(_subgraphDeploymentID, tokensWithTax, 0);
-
-            // forge-lint: disable-next-line(reentrancy-events)
-            emit SubgraphUpgraded(_subgraphID, subgraphData.vSignal, tokensWithTax, _subgraphDeploymentID);
-        }
-
-        // Update target deployment
-        subgraphData.subgraphDeploymentID = _subgraphDeploymentID;
-
-        // forge-lint: disable-next-line(reentrancy-events)
-        emit SubgraphVersionUpdated(_subgraphID, _subgraphDeploymentID, _versionMetadata);
-    }
-
-    /**
-     * @inheritdoc IGNS
      * @notice The bonding curve is destroyed, the vSignal is burned, and the GNS
      * contract holds the GRT from burning the vSignal, which all curators can withdraw manually.
      * Can only be done by the subgraph owner.
