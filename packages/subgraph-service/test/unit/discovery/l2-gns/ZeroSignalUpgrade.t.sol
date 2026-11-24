@@ -50,7 +50,7 @@ contract ZeroSignalUpgradeTest is GNSHelpers {
         gns.publishNewVersion(subgraphId, DEPLOYMENT_ID_1, _versionMetadata(DEPLOYMENT_ID_1), 0);
     }
 
-    // Prices DEPLOYMENT_ID_1 so the upgrade of a 1000 GRT subgraph mints signalOut = signalPool * tokensNet / poolTokens
+    // Prices DEPLOYMENT_ID_1 so the upgrade of the subgraph mints signalOut = signalPool * tokensNet / poolTokens
     // where poolTokens = signalPool * tokensNet * num / den. Returns the net tokens the upgrade would deposit.
     function _inflateTarget(uint256 subgraphId, uint256 num, uint256 den) internal returns (uint256 tokensNet) {
         vm.prank(other);
@@ -99,18 +99,44 @@ contract ZeroSignalUpgradeTest is GNSHelpers {
         gns.publishNewVersion(subgraphId, DEPLOYMENT_ID_1, _versionMetadata(DEPLOYMENT_ID_1), 1);
     }
 
+    // With a pool signal of 1 and pool tokens T/r, the upgrade mints s = floor(r) signal and the token loss is
+    // T * (1 - s/r) / (1 + s) of T. The expected loss in PPM is computed from curation views before upgrading.
+    function _expectedLossPpm(uint256 tokensNet) internal view returns (uint256) {
+        uint256 tokensAfter = curation.tokensToSignalToTokensNoTax(DEPLOYMENT_ID_1, tokensNet);
+        return ((tokensNet - tokensAfter) * 1_000_000) / tokensNet;
+    }
+
     function test_PublishNewVersion_RoundingJustUnderBound() public {
         vm.skip(_isPrePort());
         uint256 subgraphId = _roundingSetup();
         uint256 nSignal = _subgraph(subgraphId).nSignal;
-        // signalOut ~ 1999.9 floors to 1999, a loss of ~0.045%
-        _inflateTarget(subgraphId, 10, 19_999);
+        // T/P = 31.96: mints 31 signal, loses ~938 PPM
+        uint256 tokensNet = _inflateTarget(subgraphId, 25, 799);
+        assertEq(curation.tokensToSignalNoTax(DEPLOYMENT_ID_1, tokensNet), 31);
+        uint256 lossPpm = _expectedLossPpm(tokensNet);
+        assertGt(lossPpm, 900);
+        assertLe(lossPpm, 1000);
 
         vm.prank(me);
         gns.publishNewVersion(subgraphId, DEPLOYMENT_ID_1, _versionMetadata(DEPLOYMENT_ID_1), 0);
 
         assertGt(_subgraph(subgraphId).vSignal, 0);
         assertEq(_subgraph(subgraphId).nSignal, nSignal);
+    }
+
+    function test_PublishNewVersion_RevertWhen_RoundingJustOverBound() public {
+        vm.skip(_isPrePort());
+        uint256 subgraphId = _roundingSetup();
+        // T/P = 30.99: mints 30 signal, loses ~1031 PPM
+        uint256 tokensNet = _inflateTarget(subgraphId, 100, 3099);
+        assertEq(curation.tokensToSignalNoTax(DEPLOYMENT_ID_1, tokensNet), 30);
+        uint256 lossPpm = _expectedLossPpm(tokensNet);
+        assertGt(lossPpm, 1000);
+        assertLt(lossPpm, 1100);
+
+        vm.expectRevert(bytes("GNS: Upgrade rounding error too high"));
+        vm.prank(me);
+        gns.publishNewVersion(subgraphId, DEPLOYMENT_ID_1, _versionMetadata(DEPLOYMENT_ID_1), 0);
     }
 
     function test_PublishNewVersion_ToPreCuratedPoolWithSignal() public {
