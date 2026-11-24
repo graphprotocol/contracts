@@ -159,6 +159,7 @@ interface IGNS {
 
     /**
      * @notice Calculate subgraph signal to be returned for an amount of tokens.
+     * @dev Reverts when the subgraph has name signal but no version signal, including deprecated subgraphs whose curators have not withdrawn.
      * @param subgraphID Subgraph ID
      * @param tokensIn Tokens being exchanged for subgraph signal
      * @return Amount of subgraph signal that can be bought
@@ -178,6 +179,7 @@ interface IGNS {
 
     /**
      * @notice Calculate subgraph signal to be returned for an amount of subgraph deployment signal.
+     * @dev Reverts when the subgraph has name signal but no version signal, including deprecated subgraphs whose curators have not withdrawn.
      * @param subgraphID Subgraph ID
      * @param vSignalIn Amount of subgraph deployment signal to exchange for subgraph signal
      * @return Amount of subgraph signal that can be bought

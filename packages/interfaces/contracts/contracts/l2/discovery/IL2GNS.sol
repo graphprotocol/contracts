@@ -69,6 +69,8 @@ interface IL2GNS is ICallhookReceiver {
      * @notice Publish a new version of an existing subgraph.
      * @dev This function includes slippage protection to prevent front-running attacks
      * where an attacker could inflate the curation pool before the upgrade transaction.
+     * Reverts when the upgrade mints no version signal, or when rounding loses more than `MAX_ROUNDING_ERROR`
+     * of the subgraph's tokens, regardless of `signalOutMin`.
      * @param subgraphID Subgraph ID
      * @param subgraphDeploymentID Subgraph deployment ID of the new version
      * @param versionMetadata IPFS hash for the subgraph version metadata

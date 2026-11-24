@@ -100,7 +100,7 @@ contract ZeroSignalUpgradeTest is GNSHelpers {
     }
 
     // With a pool signal of 1 and pool tokens T/r, the upgrade mints s = floor(r) signal and the token loss is
-    // T * (1 - s/r) / (1 + s) of T. The expected loss in PPM is computed from curation views before upgrading.
+    // T * (1 - s/r) / (1 + s). The expected loss in PPM is computed from curation views before upgrading.
     function _expectedLossPpm(uint256 tokensNet) internal view returns (uint256) {
         uint256 tokensAfter = curation.tokensToSignalToTokensNoTax(DEPLOYMENT_ID_1, tokensNet);
         return ((tokensNet - tokensAfter) * 1_000_000) / tokensNet;
