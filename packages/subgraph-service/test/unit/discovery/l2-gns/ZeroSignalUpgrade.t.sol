@@ -50,6 +50,69 @@ contract ZeroSignalUpgradeTest is GNSHelpers {
         gns.publishNewVersion(subgraphId, DEPLOYMENT_ID_1, _versionMetadata(DEPLOYMENT_ID_1), 0);
     }
 
+    // Prices DEPLOYMENT_ID_1 so the upgrade of a 1000 GRT subgraph mints signalOut = signalPool * tokensNet / poolTokens
+    // where poolTokens = signalPool * tokensNet * num / den. Returns the net tokens the upgrade would deposit.
+    function _inflateTarget(uint256 subgraphId, uint256 num, uint256 den) internal returns (uint256 tokensNet) {
+        vm.prank(other);
+        curation.mint(DEPLOYMENT_ID_1, 2, 0);
+
+        uint256 tokens = curation.signalToTokens(DEPLOYMENT_ID_0, _subgraph(subgraphId).vSignal);
+        (, uint256 tax) = curation.tokensToSignal(DEPLOYMENT_ID_1, tokens);
+        tokensNet = tokens - tax;
+
+        uint256 signalPool = curation.getCurationPoolSignal(DEPLOYMENT_ID_1);
+        uint256 target = (signalPool * tokensNet * num) / den;
+        uint256 poolTokens = curation.getCurationPoolTokens(DEPLOYMENT_ID_1);
+        assertGt(target, poolTokens);
+        vm.prank(governor);
+        grt.mint(address(curation), target - poolTokens);
+        vm.prank(subgraphService);
+        curation.collect(DEPLOYMENT_ID_1, target - poolTokens);
+    }
+
+    function _roundingSetup() internal returns (uint256 subgraphId) {
+        _liveConfig();
+        subgraphId = _publishNewSubgraph(me, DEPLOYMENT_ID_0);
+        vm.prank(me);
+        gns.mintSignal(subgraphId, 1000 ether, 0);
+    }
+
+    function test_PublishNewVersion_RevertWhen_UpgradeRoundingTooHigh() public {
+        vm.skip(_isPrePort());
+        uint256 subgraphId = _roundingSetup();
+        uint256 tokensNet = _inflateTarget(subgraphId, 3, 4);
+        assertEq(curation.tokensToSignalNoTax(DEPLOYMENT_ID_1, tokensNet), 1);
+
+        vm.expectRevert(bytes("GNS: Upgrade rounding error too high"));
+        vm.prank(me);
+        gns.publishNewVersion(subgraphId, DEPLOYMENT_ID_1, _versionMetadata(DEPLOYMENT_ID_1), 0);
+    }
+
+    function test_PublishNewVersion_RevertWhen_UpgradeRoundingTooHigh_EvenWithSignalOutMin() public {
+        vm.skip(_isPrePort());
+        uint256 subgraphId = _roundingSetup();
+        uint256 tokensNet = _inflateTarget(subgraphId, 3, 4);
+        assertEq(curation.tokensToSignalNoTax(DEPLOYMENT_ID_1, tokensNet), 1);
+
+        vm.expectRevert(bytes("GNS: Upgrade rounding error too high"));
+        vm.prank(me);
+        gns.publishNewVersion(subgraphId, DEPLOYMENT_ID_1, _versionMetadata(DEPLOYMENT_ID_1), 1);
+    }
+
+    function test_PublishNewVersion_RoundingJustUnderBound() public {
+        vm.skip(_isPrePort());
+        uint256 subgraphId = _roundingSetup();
+        uint256 nSignal = _subgraph(subgraphId).nSignal;
+        // signalOut ~ 1999.9 floors to 1999, a loss of ~0.045%
+        _inflateTarget(subgraphId, 10, 19_999);
+
+        vm.prank(me);
+        gns.publishNewVersion(subgraphId, DEPLOYMENT_ID_1, _versionMetadata(DEPLOYMENT_ID_1), 0);
+
+        assertGt(_subgraph(subgraphId).vSignal, 0);
+        assertEq(_subgraph(subgraphId).nSignal, nSignal);
+    }
+
     function test_PublishNewVersion_ToPreCuratedPoolWithSignal() public {
         vm.skip(_isPrePort());
         _liveConfig();

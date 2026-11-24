@@ -177,9 +177,10 @@ contract L2GNS is GNS, L2GNSV1Storage, IL2GNS {
 
     /**
      * @notice Publish a new version of an existing subgraph.
-     * @dev Does not require the new deployment to be un-curated, and includes slippage protection
+     * @dev Allows the new deployment to be pre-curated, and includes slippage protection
      * via the _signalOutMin parameter to protect against inflation attacks.
      * Reverts when the upgrade would leave name signal without version signal.
+     * Reverts when rounding on the new deployment would lose more than MAX_ROUNDING_ERROR of the subgraph's tokens.
      * @param _subgraphID Subgraph ID
      * @param _subgraphDeploymentID Subgraph deployment ID of the new version
      * @param _versionMetadata IPFS hash for the subgraph version metadata
@@ -224,9 +225,17 @@ contract L2GNS is GNS, L2GNSV1Storage, IL2GNS {
 
             // Update pool: constant nSignal, vSignal can change (with slippage protection)
             // Buy all signal from the new deployment
-            // forge-lint: disable-next-line(unused-return)
-            (subgraphData.vSignal, ) = curation.mint(_subgraphDeploymentID, tokensWithTax, _signalOutMin);
+            uint256 curationTax;
+            (subgraphData.vSignal, curationTax) = curation.mint(_subgraphDeploymentID, tokensWithTax, _signalOutMin);
             require(subgraphData.vSignal != 0, "GNS: Upgrade minted no signal");
+
+            // Bound the tokens lost to rounding, independently of the caller-supplied _signalOutMin
+            uint256 tokensNet = tokensWithTax - curationTax;
+            uint256 tokensAfter = curation.signalToTokens(_subgraphDeploymentID, subgraphData.vSignal);
+            require(
+                ((tokensNet - tokensAfter) * MAX_PPM) / tokensNet <= MAX_ROUNDING_ERROR,
+                "GNS: Upgrade rounding error too high"
+            );
 
             // forge-lint: disable-next-line(reentrancy-events)
             emit SubgraphUpgraded(_subgraphID, subgraphData.vSignal, tokensWithTax, _subgraphDeploymentID);
