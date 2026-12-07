@@ -577,9 +577,9 @@ abstract contract GNS is GNSV3Storage, GraphUpgradeable, IGNS, Multicall {
      * @notice Calculate subgraph signal to be returned for an amount of tokens.
      * @param _subgraphID Subgraph ID
      * @param _tokensIn Tokens being exchanged for subgraph signal
+     * @return vSignalOut Amount of version signal minted
      * @return nSignalOut Amount of name signal minted
      * @return curationTax Amount of curation tax charged
-     * @return vSignalOut Amount of version signal minted
      */
     function tokensToNSignal(
         uint256 _subgraphID,
@@ -817,13 +817,7 @@ abstract contract GNS is GNSV3Storage, GraphUpgradeable, IGNS, Multicall {
      * @return Subgraph ID
      */
     function _buildSubgraphID(address _account, uint256 _seqID) internal view returns (uint256) {
-        uint256 chainId;
-        // Too bad solidity 0.7.6 still doesn't have block.chainid
-        // solhint-disable-next-line no-inline-assembly
-        assembly {
-            chainId := chainid()
-        }
-        return uint256(keccak256(abi.encodePacked(_account, _seqID, chainId)));
+        return uint256(keccak256(abi.encodePacked(_account, _seqID, block.chainid)));
     }
 
     /**
