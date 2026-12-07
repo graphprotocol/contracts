@@ -70,33 +70,68 @@ contract ZeroSignalUpgradeTest is GNSHelpers {
         curation.collect(DEPLOYMENT_ID_1, target - poolTokens);
     }
 
-    function _roundingSetup() internal returns (uint256 subgraphId) {
+    // Gives DEPLOYMENT_ID_1 a pool signal of 1 (2 wei less the curation tax) and a price of p token wei per wei of signal
+    function _priceTarget(uint256 p) internal {
+        vm.prank(other);
+        curation.mint(DEPLOYMENT_ID_1, 2, 0);
+
+        uint256 signalPool = curation.getCurationPoolSignal(DEPLOYMENT_ID_1);
+        assertEq(signalPool, 1);
+        uint256 target = signalPool * p;
+        uint256 poolTokens = curation.getCurationPoolTokens(DEPLOYMENT_ID_1);
+        assertGt(target, poolTokens);
+        vm.prank(governor);
+        grt.mint(address(curation), target - poolTokens);
+        vm.prank(subgraphService);
+        curation.collect(DEPLOYMENT_ID_1, target - poolTokens);
+    }
+
+    function _roundingSetup(uint256 amount) internal returns (uint256 subgraphId) {
         _liveConfig();
         subgraphId = _publishNewSubgraph(me, DEPLOYMENT_ID_0);
         vm.prank(me);
-        gns.mintSignal(subgraphId, 1000 ether, 0);
+        gns.mintSignal(subgraphId, amount, 0);
     }
 
-    function test_PublishNewVersion_RevertWhen_UpgradeRoundingTooHigh() public {
+    function _assertPriceUnderCap() internal view {
+        assertLe(
+            curation.getCurationPoolTokens(DEPLOYMENT_ID_1),
+            curation.getCurationPoolSignal(DEPLOYMENT_ID_1) * gns.MAX_UPGRADE_SIGNAL_PRICE()
+        );
+    }
+
+    function test_PublishNewVersion_RevertWhen_UpgradeSignalPriceTooHigh() public {
         vm.skip(_isPrePort());
-        uint256 subgraphId = _roundingSetup();
+        uint256 subgraphId = _roundingSetup(1000 ether);
         uint256 tokensNet = _inflateTarget(subgraphId, 3, 4);
         assertEq(curation.tokensToSignalNoTax(DEPLOYMENT_ID_1, tokensNet), 1);
 
-        vm.expectRevert(bytes("GNS: Upgrade rounding error too high"));
+        vm.expectRevert(bytes("GNS: Upgrade signal price too high"));
         vm.prank(me);
         gns.publishNewVersion(subgraphId, DEPLOYMENT_ID_1, _versionMetadata(DEPLOYMENT_ID_1), 0);
     }
 
-    function test_PublishNewVersion_RevertWhen_UpgradeRoundingTooHigh_EvenWithSignalOutMin() public {
+    function test_PublishNewVersion_RevertWhen_UpgradeSignalPriceTooHigh_EvenWithSignalOutMin() public {
         vm.skip(_isPrePort());
-        uint256 subgraphId = _roundingSetup();
+        uint256 subgraphId = _roundingSetup(1000 ether);
         uint256 tokensNet = _inflateTarget(subgraphId, 3, 4);
         assertEq(curation.tokensToSignalNoTax(DEPLOYMENT_ID_1, tokensNet), 1);
 
-        vm.expectRevert(bytes("GNS: Upgrade rounding error too high"));
+        vm.expectRevert(bytes("GNS: Upgrade signal price too high"));
         vm.prank(me);
         gns.publishNewVersion(subgraphId, DEPLOYMENT_ID_1, _versionMetadata(DEPLOYMENT_ID_1), 1);
+    }
+
+    function test_PublishNewVersion_RevertWhen_UpgradeRoundingTooHigh() public {
+        vm.skip(_isPrePort());
+        uint256 subgraphId = _roundingSetup(1e9);
+        uint256 tokensNet = _inflateTarget(subgraphId, 3, 4);
+        assertEq(curation.tokensToSignalNoTax(DEPLOYMENT_ID_1, tokensNet), 1);
+        _assertPriceUnderCap();
+
+        vm.expectRevert(bytes("GNS: Upgrade rounding error too high"));
+        vm.prank(me);
+        gns.publishNewVersion(subgraphId, DEPLOYMENT_ID_1, _versionMetadata(DEPLOYMENT_ID_1), 0);
     }
 
     // With a pool signal of 1 and pool tokens T/r, the upgrade mints s = floor(r) signal and the token loss is
@@ -108,7 +143,7 @@ contract ZeroSignalUpgradeTest is GNSHelpers {
 
     function test_PublishNewVersion_RoundingJustUnderBound() public {
         vm.skip(_isPrePort());
-        uint256 subgraphId = _roundingSetup();
+        uint256 subgraphId = _roundingSetup(1e10);
         uint256 nSignal = _subgraph(subgraphId).nSignal;
         // T/P = 31.96: mints 31 signal, loses ~938 PPM
         uint256 tokensNet = _inflateTarget(subgraphId, 25, 799);
@@ -116,6 +151,7 @@ contract ZeroSignalUpgradeTest is GNSHelpers {
         uint256 lossPpm = _expectedLossPpm(tokensNet);
         assertGt(lossPpm, 900);
         assertLe(lossPpm, 1000);
+        _assertPriceUnderCap();
 
         vm.prank(me);
         gns.publishNewVersion(subgraphId, DEPLOYMENT_ID_1, _versionMetadata(DEPLOYMENT_ID_1), 0);
@@ -126,13 +162,14 @@ contract ZeroSignalUpgradeTest is GNSHelpers {
 
     function test_PublishNewVersion_RevertWhen_RoundingJustOverBound() public {
         vm.skip(_isPrePort());
-        uint256 subgraphId = _roundingSetup();
+        uint256 subgraphId = _roundingSetup(1e10);
         // T/P = 30.99: mints 30 signal, loses ~1031 PPM
         uint256 tokensNet = _inflateTarget(subgraphId, 100, 3099);
         assertEq(curation.tokensToSignalNoTax(DEPLOYMENT_ID_1, tokensNet), 30);
         uint256 lossPpm = _expectedLossPpm(tokensNet);
         assertGt(lossPpm, 1000);
         assertLt(lossPpm, 1100);
+        _assertPriceUnderCap();
 
         vm.expectRevert(bytes("GNS: Upgrade rounding error too high"));
         vm.prank(me);
@@ -156,6 +193,76 @@ contract ZeroSignalUpgradeTest is GNSHelpers {
 
         assertGt(_subgraph(subgraphId).vSignal, 0);
         assertEq(_subgraph(subgraphId).nSignal, nSignal);
+    }
+
+    function test_MaxUpgradeSignalPrice() public {
+        vm.skip(_isPrePort());
+        assertEq(gns.MAX_UPGRADE_SIGNAL_PRICE(), 1e9);
+    }
+
+    function test_PublishNewVersion_PriceJustUnderCap() public {
+        vm.skip(_isPrePort());
+        uint256 subgraphId = _roundingSetup(1000 ether);
+        uint256 nSignal = _subgraph(subgraphId).nSignal;
+        uint256 cap = gns.MAX_UPGRADE_SIGNAL_PRICE();
+        _priceTarget((cap * 999) / 1000);
+
+        vm.prank(me);
+        gns.publishNewVersion(subgraphId, DEPLOYMENT_ID_1, _versionMetadata(DEPLOYMENT_ID_1), 0);
+
+        uint256 vSignal = _subgraph(subgraphId).vSignal;
+        assertGt(vSignal, 0);
+        assertEq(_subgraph(subgraphId).nSignal, nSignal);
+        assertLe(curation.signalToTokens(DEPLOYMENT_ID_1, vSignal), vSignal * cap);
+    }
+
+    function test_PublishNewVersion_RevertWhen_PriceJustOverCap() public {
+        vm.skip(_isPrePort());
+        uint256 subgraphId = _roundingSetup(1000 ether);
+        _priceTarget((gns.MAX_UPGRADE_SIGNAL_PRICE() * 1001) / 1000);
+
+        vm.expectRevert(bytes("GNS: Upgrade signal price too high"));
+        vm.prank(me);
+        gns.publishNewVersion(subgraphId, DEPLOYMENT_ID_1, _versionMetadata(DEPLOYMENT_ID_1), 0);
+    }
+
+    function test_PublishNewVersion_ToFreshPool() public {
+        vm.skip(_isPrePort());
+        uint256 subgraphId = _roundingSetup(1000 ether);
+
+        vm.prank(me);
+        gns.publishNewVersion(subgraphId, DEPLOYMENT_ID_1, _versionMetadata(DEPLOYMENT_ID_1), 0);
+
+        assertGt(_subgraph(subgraphId).vSignal, 0);
+        assertEq(_subgraph(subgraphId).vSignal, curation.getCurationPoolSignal(DEPLOYMENT_ID_1));
+    }
+
+    function test_PublishNewVersion_SmallCuratorCanExitAfterUpgrade() public {
+        vm.skip(_isPrePort());
+        uint256 subgraphId = _roundingSetup(1000 ether);
+        address bob = makeAddr("bob");
+        vm.prank(governor);
+        grt.mint(bob, 1 ether);
+        vm.startPrank(bob);
+        grt.approve(address(gns), type(uint256).max);
+        gns.mintSignal(subgraphId, 1 ether, 0);
+        vm.stopPrank();
+        uint256 cap = gns.MAX_UPGRADE_SIGNAL_PRICE();
+        _priceTarget((cap * 999) / 1000);
+
+        vm.prank(me);
+        gns.publishNewVersion(subgraphId, DEPLOYMENT_ID_1, _versionMetadata(DEPLOYMENT_ID_1), 0);
+
+        uint256 bobN = gns.getCuratorSignal(subgraphId, bob);
+        uint256 vSignal = _subgraph(subgraphId).vSignal;
+        uint256 expected = (curation.signalToTokens(DEPLOYMENT_ID_1, vSignal) * bobN) / _subgraph(subgraphId).nSignal;
+        uint256 balanceBefore = grt.balanceOf(bob);
+        vm.prank(bob);
+        gns.burnSignal(subgraphId, bobN, 0);
+
+        uint256 received = grt.balanceOf(bob) - balanceBefore;
+        assertLe(received, expected);
+        assertGe(received, expected - cap);
     }
 
     function _strand(uint256 subgraphId) internal {

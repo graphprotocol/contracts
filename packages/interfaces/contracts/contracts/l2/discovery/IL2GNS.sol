@@ -70,7 +70,8 @@ interface IL2GNS is ICallhookReceiver {
      * @dev This function includes slippage protection to prevent front-running attacks
      * where an attacker could inflate the curation pool before the upgrade transaction.
      * Reverts when the upgrade mints no version signal, or when rounding loses more than `MAX_ROUNDING_ERROR`
-     * of the subgraph's tokens, regardless of `signalOutMin`.
+     * of the tokens moved, regardless of `signalOutMin`.
+     * Also reverts when the new version signal is priced above `MAX_UPGRADE_SIGNAL_PRICE` token wei per wei of signal.
      * @param subgraphID Subgraph ID
      * @param subgraphDeploymentID Subgraph deployment ID of the new version
      * @param versionMetadata IPFS hash for the subgraph version metadata
