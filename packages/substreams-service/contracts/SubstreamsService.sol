@@ -67,13 +67,20 @@ contract SubstreamsService is
     }
 
     /// @inheritdoc ISubstreamsService
-    function initialize(address owner, uint256 minimumProvisionTokens) external override initializer {
+    function initialize(
+        address owner,
+        uint256 minimumProvisionTokens,
+        uint32 maximumDelegationRatio,
+        uint64 thawingPeriod
+    ) external override initializer {
         __Ownable_init(owner);
         __Multicall_init();
         __DataService_init();
         __DataServicePausable_init();
 
         _setProvisionTokensRange(minimumProvisionTokens, DEFAULT_MAX_PROVISION_TOKENS);
+        _setDelegationRatio(maximumDelegationRatio);
+        _setThawingPeriod(thawingPeriod);
     }
 
     /**
@@ -302,6 +309,16 @@ contract SubstreamsService is
         _setProvisionTokensRange(minimumProvisionTokens, DEFAULT_MAX_PROVISION_TOKENS);
     }
 
+    /// @inheritdoc ISubstreamsService
+    function setDelegationRatio(uint32 delegationRatio) external override onlyOwner {
+        _setDelegationRatio(delegationRatio);
+    }
+
+    /// @inheritdoc ISubstreamsService
+    function setThawingPeriod(uint64 thawingPeriod) external override onlyOwner {
+        _setThawingPeriod(thawingPeriod);
+    }
+
     /**
      * @notice Sets the payments destination of a provider
      * @dev The destination can't be this contract, which would mix provider payments with the data service fees.
@@ -316,6 +333,17 @@ contract SubstreamsService is
         );
         paymentsDestination[_serviceProvider] = _paymentsDestination;
         emit PaymentsDestinationSet(_serviceProvider, _paymentsDestination);
+    }
+
+    /**
+     * @notice Sets the thawing period provisions must use
+     * @dev The accepted range is just this value, as the Subgraph Service only accepts the dispute period.
+     * Emits a {ThawingPeriodRangeSet} event
+     * @param _thawingPeriod The thawing period, must not be zero
+     */
+    function _setThawingPeriod(uint64 _thawingPeriod) private {
+        require(_thawingPeriod > 0, SubstreamsServiceInvalidZeroThawingPeriod());
+        _setThawingPeriodRange(_thawingPeriod, _thawingPeriod);
     }
 
     /**

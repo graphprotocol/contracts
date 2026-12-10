@@ -16,9 +16,14 @@ contract SubstreamsServiceProvisionAcceptTest is SubstreamsServiceTest {
         uint64 newThawingPeriod
     ) public useProvider useRegisteredProvider(tokens) {
         newVerifierCut = uint32(bound(newVerifierCut, 0, MAX_PPM));
-        newThawingPeriod = uint64(bound(newThawingPeriod, 0, MAX_WAIT_PERIOD));
+        newThawingPeriod = uint64(bound(newThawingPeriod, 1, MAX_WAIT_PERIOD));
+
+        // Set the thawing period to the new value
+        resetPrank(users.governor);
+        substreamsService.setThawingPeriod(newThawingPeriod);
 
         // Update parameters with new values
+        resetPrank(users.provider);
         _setProvisionParameters(users.provider, address(substreamsService), newVerifierCut, newThawingPeriod);
 
         // Accept provision and check parameters
@@ -31,9 +36,14 @@ contract SubstreamsServiceProvisionAcceptTest is SubstreamsServiceTest {
         uint64 newThawingPeriod
     ) public useProvider useProvision(tokens) {
         newVerifierCut = uint32(bound(newVerifierCut, 0, MAX_PPM));
-        newThawingPeriod = uint64(bound(newThawingPeriod, 0, MAX_WAIT_PERIOD));
+        newThawingPeriod = uint64(bound(newThawingPeriod, 1, MAX_WAIT_PERIOD));
+
+        // Set the thawing period to the new value
+        resetPrank(users.governor);
+        substreamsService.setThawingPeriod(newThawingPeriod);
 
         // Update parameters with new values
+        resetPrank(users.provider);
         _setProvisionParameters(users.provider, address(substreamsService), newVerifierCut, newThawingPeriod);
 
         // Accept provision and check parameters
@@ -47,6 +57,29 @@ contract SubstreamsServiceProvisionAcceptTest is SubstreamsServiceTest {
                 ProvisionManager.ProvisionManagerNotAuthorized.selector,
                 users.provider,
                 users.operator
+            )
+        );
+        substreamsService.acceptProvisionPendingParameters(users.provider, "");
+    }
+
+    function test_SubstreamsService_Provision_Accept_RevertIf_InvalidThawingPeriod(
+        uint256 tokens,
+        uint64 newThawingPeriod
+    ) public useProvider useRegisteredProvider(tokens) {
+        newThawingPeriod = uint64(bound(newThawingPeriod, 0, MAX_WAIT_PERIOD));
+        vm.assume(newThawingPeriod != THAWING_PERIOD);
+
+        // Update parameters with new values
+        _setProvisionParameters(users.provider, address(substreamsService), MAX_VERIFIER_CUT, newThawingPeriod);
+
+        // Should revert since newThawingPeriod is invalid
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                ProvisionManager.ProvisionManagerInvalidValue.selector,
+                "thawingPeriod",
+                newThawingPeriod,
+                THAWING_PERIOD,
+                THAWING_PERIOD
             )
         );
         substreamsService.acceptProvisionPendingParameters(users.provider, "");

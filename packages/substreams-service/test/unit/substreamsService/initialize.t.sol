@@ -18,11 +18,14 @@ contract SubstreamsServiceInitializeTest is SubstreamsServiceTest {
         assertEq(minTokens, MINIMUM_PROVISION_TOKENS);
         assertEq(maxTokens, MAXIMUM_PROVISION_TOKENS);
 
-        // There is no slashing, so the provision parameters keep their default ranges
-        (uint64 minThawingPeriod, uint64 maxThawingPeriod) = substreamsService.getThawingPeriodRange();
-        assertEq(minThawingPeriod, 0);
-        assertEq(maxThawingPeriod, type(uint64).max);
+        assertEq(substreamsService.getDelegationRatio(), DELEGATION_RATIO);
 
+        // Provisions must use exactly the configured thawing period
+        (uint64 minThawingPeriod, uint64 maxThawingPeriod) = substreamsService.getThawingPeriodRange();
+        assertEq(minThawingPeriod, THAWING_PERIOD);
+        assertEq(maxThawingPeriod, THAWING_PERIOD);
+
+        // There is no slashing, so the verifier cut keeps its default range
         (uint32 minVerifierCut, uint32 maxVerifierCut) = substreamsService.getVerifierCutRange();
         assertEq(minVerifierCut, 0);
         assertEq(maxVerifierCut, MAX_PPM);
@@ -30,6 +33,6 @@ contract SubstreamsServiceInitializeTest is SubstreamsServiceTest {
 
     function test_SubstreamsService_Initialize_RevertWhen_AlreadyInitialized() public {
         vm.expectRevert(abi.encodeWithSelector(Initializable.InvalidInitialization.selector));
-        substreamsService.initialize(users.governor, MINIMUM_PROVISION_TOKENS);
+        substreamsService.initialize(users.governor, MINIMUM_PROVISION_TOKENS, DELEGATION_RATIO, THAWING_PERIOD);
     }
 }

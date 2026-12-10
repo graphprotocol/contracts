@@ -203,13 +203,25 @@ interface ISubstreamsService is IDataService {
     error SubstreamsServiceInvalidZeroAddress();
 
     /**
+     * @notice Thrown when setting a zero thawing period
+     */
+    error SubstreamsServiceInvalidZeroThawingPeriod();
+
+    /**
      * @notice Initialize the contract
-     * @dev The thawing period and verifier cut ranges are left at their defaults. The data service cut starts
-     * at zero and can be changed with {setDataServiceCut}.
+     * @dev The verifier cut range is left at its default. The data service cut starts at zero and can be changed
+     * with {setDataServiceCut}.
      * @param owner The owner of the contract
      * @param minimumProvisionTokens The minimum amount of provisioned tokens required to register a provider
+     * @param maximumDelegationRatio The maximum delegation ratio allowed for a provision
+     * @param thawingPeriod The thawing period provisions must use, must not be zero
      */
-    function initialize(address owner, uint256 minimumProvisionTokens) external;
+    function initialize(
+        address owner,
+        uint256 minimumProvisionTokens,
+        uint32 maximumDelegationRatio,
+        uint64 thawingPeriod
+    ) external;
 
     /**
      * @notice Sets the payments destination for the caller
@@ -251,6 +263,19 @@ interface ISubstreamsService is IDataService {
      * @param minimumProvisionTokens The minimum amount of provisioned tokens
      */
     function setMinimumProvisionTokens(uint256 minimumProvisionTokens) external;
+
+    /**
+     * @notice Sets the delegation ratio
+     * @param delegationRatio The delegation ratio
+     */
+    function setDelegationRatio(uint32 delegationRatio) external;
+
+    /**
+     * @notice Sets the thawing period provisions must use
+     * @dev Provisions must use exactly this thawing period, as the Subgraph Service requires the dispute period.
+     * @param thawingPeriod The thawing period, must not be zero
+     */
+    function setThawingPeriod(uint64 thawingPeriod) external;
 
     /**
      * @notice Gets the details of a provider

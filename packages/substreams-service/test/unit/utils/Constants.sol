@@ -8,9 +8,10 @@ abstract contract Constants {
     uint256 internal constant MINIMUM_PROVISION_TOKENS = 1000 ether;
     uint256 internal constant MAXIMUM_PROVISION_TOKENS = type(uint256).max;
     string internal constant NETWORK = "eip155:42161";
-    // Provision parameters, there is no slashing so they are not restricted
+    uint32 internal constant DELEGATION_RATIO = 16;
+    // Provision parameters, the verifier cut is not restricted since there is no slashing
     uint32 internal constant MAX_VERIFIER_CUT = 0;
-    uint64 internal constant THAWING_PERIOD = 0;
+    uint64 internal constant THAWING_PERIOD = 7 days;
     // Staking
     uint64 internal constant MAX_WAIT_PERIOD = 28 days;
     // GraphEscrow parameters

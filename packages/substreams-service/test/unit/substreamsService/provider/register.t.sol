@@ -78,6 +78,27 @@ contract SubstreamsServiceProviderRegisterTest is SubstreamsServiceTest {
         substreamsService.register(users.provider, abi.encode("url", "geoHash", address(0)));
     }
 
+    function test_SubstreamsService_Provider_Register_RevertWhen_InvalidThawingPeriod(
+        uint256 tokens,
+        uint64 thawingPeriod
+    ) public useProvider {
+        tokens = bound(tokens, MINIMUM_PROVISION_TOKENS, MAX_TOKENS);
+        thawingPeriod = uint64(bound(thawingPeriod, 0, MAX_WAIT_PERIOD));
+        vm.assume(thawingPeriod != THAWING_PERIOD);
+        _createProvision(users.provider, tokens, MAX_VERIFIER_CUT, thawingPeriod);
+
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                ProvisionManager.ProvisionManagerInvalidValue.selector,
+                "thawingPeriod",
+                thawingPeriod,
+                THAWING_PERIOD,
+                THAWING_PERIOD
+            )
+        );
+        substreamsService.register(users.provider, abi.encode("url", "geoHash", address(0)));
+    }
+
     function test_SubstreamsService_Provider_Register_RevertIf_EmptyUrl(uint256 tokens) public useProvider {
         tokens = bound(tokens, MINIMUM_PROVISION_TOKENS, MAX_TOKENS);
         _createProvision(users.provider, tokens, MAX_VERIFIER_CUT, THAWING_PERIOD);

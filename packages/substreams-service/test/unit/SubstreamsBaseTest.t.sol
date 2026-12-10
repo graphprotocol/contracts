@@ -122,7 +122,7 @@ abstract contract SubstreamsBaseTest is Utils, Constants {
         address substreamsServiceProxy = UnsafeUpgrades.deployTransparentProxy(
             substreamsServiceImplementation,
             users.governor,
-            abi.encodeCall(SubstreamsService.initialize, (users.deployer, MINIMUM_PROVISION_TOKENS))
+            abi.encodeCall(SubstreamsService.initialize, (users.deployer, MINIMUM_PROVISION_TOKENS, DELEGATION_RATIO, THAWING_PERIOD))
         );
         substreamsService = SubstreamsService(substreamsServiceProxy);
 
