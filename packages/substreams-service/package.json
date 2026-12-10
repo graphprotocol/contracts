@@ -1,0 +1,86 @@
+{
+  "name": "@graphprotocol/substreams-service",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Data service contracts for Graph Horizon Substreams streaming",
+  "author": "The Graph Foundation",
+  "license": "GPL-2.0-or-later",
+  "types": "typechain-types/index.ts",
+  "exports": {
+    "./artifacts/*": "./build/contracts/*"
+  },
+  "files": [
+    "build/contracts/**/*",
+    "typechain-types/**/*",
+    "README.md"
+  ],
+  "scripts": {
+    "lint": "pnpm lint:ts; pnpm lint:sol; pnpm lint:forge; pnpm lint:md; pnpm lint:json",
+    "lint:ts": "eslint --fix --cache '**/*.{js,ts,cjs,mjs,jsx,tsx}'; prettier -w --cache --log-level warn '**/*.{js,ts,cjs,mjs,jsx,tsx}'",
+    "lint:sol": "solhint --fix --noPrompt --noPoster 'contracts/**/*.sol'; prettier -w --cache --log-level warn '**/*.sol'",
+    "lint:forge": "forge lint contracts/",
+    "lint:md": "markdownlint --fix --ignore-path ../../.gitignore '**/*.md'; prettier -w --cache --log-level warn '**/*.md'",
+    "lint:json": "prettier -w --cache --log-level warn '**/*.json'",
+    "clean": "rm -rf build dist cache cache_forge typechain-types",
+    "build": "pnpm build:dep && pnpm build:self",
+    "build:dep": "pnpm --filter '@graphprotocol/substreams-service^...' run build:self",
+    "build:self": "hardhat compile --quiet",
+    "test": "pnpm build && pnpm test:self",
+    "test:self": "forge test",
+    "test:coverage": "forge coverage",
+    "test:coverage:self": "mkdir -p coverage && forge coverage --report lcov --report-file coverage/lcov.info",
+    "prepublishOnly": "pnpm run build"
+  },
+  "devDependencies": {
+    "@graphprotocol/contracts": "workspace:^",
+    "@graphprotocol/horizon": "workspace:^",
+    "@graphprotocol/interfaces": "workspace:^",
+    "@graphprotocol/toolshed": "workspace:^",
+    "@nomicfoundation/hardhat-chai-matchers": "^2.0.0",
+    "@nomicfoundation/hardhat-ethers": "catalog:",
+    "@nomicfoundation/hardhat-foundry": "^1.1.1",
+    "@nomicfoundation/hardhat-network-helpers": "^1.0.0",
+    "@nomicfoundation/hardhat-toolbox": "^4.0.0",
+    "@nomicfoundation/hardhat-verify": "^2.0.10",
+    "@openzeppelin/contracts": "^5.0.2",
+    "@openzeppelin/contracts-upgradeable": "^5.0.2",
+    "@openzeppelin/foundry-upgrades": "0.4.0",
+    "@typechain/ethers-v6": "^0.5.0",
+    "@typechain/hardhat": "^9.0.0",
+    "@types/chai": "^4.2.0",
+    "@types/mocha": ">=9.1.0",
+    "@types/node": ">=16.0.0",
+    "chai": "^4.2.0",
+    "eslint": "catalog:",
+    "ethers": "catalog:",
+    "forge-std": "catalog:",
+    "glob": "^11.0.1",
+    "hardhat": "catalog:",
+    "hardhat-contract-sizer": "^2.10.0",
+    "hardhat-gas-reporter": "^1.0.8",
+    "hardhat-graph-protocol": "workspace:^",
+    "hardhat-secure-accounts": "^1.0.5",
+    "lint-staged": "catalog:",
+    "prettier": "catalog:",
+    "prettier-plugin-solidity": "catalog:",
+    "solhint": "catalog:",
+    "solidity-coverage": "^0.8.0",
+    "ts-node": ">=8.0.0",
+    "typechain": "^8.3.0",
+    "typescript": "catalog:"
+  },
+  "lint-staged": {
+    "contracts/**/*.sol": [
+      "pnpm lint:sol"
+    ],
+    "**/*.ts": [
+      "pnpm lint:ts"
+    ],
+    "**/*.js": [
+      "pnpm lint:ts"
+    ],
+    "**/*.json": [
+      "pnpm lint:ts"
+    ]
+  }
+}
