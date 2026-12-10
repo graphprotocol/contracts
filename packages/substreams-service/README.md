@@ -6,7 +6,7 @@ The off-chain runtime (consumer sidecar, provider gateway, oracle) lives in [gra
 
 ## Status
 
-This package is a skeleton. The contract is upgradeable, owned and pausable, and sets the provision token range at initialization. Registration, collection, service start/stop and slashing are not implemented yet and revert with `SubstreamsServiceNotImplemented`.
+This package implements phase 1. The contract is upgradeable, owned and pausable. Providers register and collect query fees through `GraphTallyCollector`; the data service operator starts network services, and the operator or an authorized provider representative can stop them. The data service cut starts at zero and is configurable by the owner. Slashing is not supported and reverts with `SubstreamsServiceNotImplemented`.
 
 ## Development
 
