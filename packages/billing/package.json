@@ -40,7 +40,7 @@
     "@types/mocha": "^9.1.1",
     "@types/node": "^18.0.5",
     "arb-bridge-peripherals": "1.0.11",
-    "axios": "^0.21.1",
+    "axios": "^0.34.0",
     "chai": "^4.2.0",
     "consola": "^2.15.3",
     "dotenv": "^10.0.0",
