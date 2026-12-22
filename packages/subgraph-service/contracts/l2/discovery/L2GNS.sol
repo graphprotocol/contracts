@@ -29,9 +29,13 @@ contract L2GNS is GNS, L2GNSV1Storage, IL2GNS {
     uint256 public constant SUBGRAPH_ID_ALIAS_OFFSET =
         uint256(0x1111000000000000000000000000000000000000000000000000000000001111);
 
-    /// @notice Maximum rounding error when receiving signal tokens from L1, in parts-per-million
-    /// @dev If the error from minting signal is above this, tokens will be sent back to the curator
+    /// @notice Maximum rounding error when minting signal, in parts-per-million
+    /// @dev Above it, tokens received from L1 are sent back to the curator, and a subgraph upgrade reverts
     uint256 public constant MAX_ROUNDING_ERROR = 1000;
+
+    /// @notice Maximum token wei backing each wei of version signal after an upgrade
+    /// @dev Must stay above twice L2Curation's `minimumCurationDeposit`, since a fresh pool is priced at up to about twice that
+    uint256 public constant MAX_UPGRADE_SIGNAL_PRICE = 1e9;
 
     /// @dev 100% expressed in parts-per-million
     uint256 private constant MAX_PPM = 1000000;
@@ -177,9 +181,11 @@ contract L2GNS is GNS, L2GNSV1Storage, IL2GNS {
 
     /**
      * @notice Publish a new version of an existing subgraph.
-     * @dev This is similar to the one in the base GNS, but skips the check for
-     * a subgraph to be pre-curated and includes slippage protection
+     * @dev Allows the new deployment to be pre-curated, and includes slippage protection
      * via the _signalOutMin parameter to protect against inflation attacks.
+     * Reverts when the upgrade would leave name signal without version signal.
+     * Reverts when the new version signal is priced above MAX_UPGRADE_SIGNAL_PRICE token wei per wei of signal.
+     * Reverts when rounding on the new deployment would lose more than MAX_ROUNDING_ERROR of the tokens moved.
      * @param _subgraphID Subgraph ID
      * @param _subgraphDeploymentID Subgraph deployment ID of the new version
      * @param _versionMetadata IPFS hash for the subgraph version metadata
@@ -224,8 +230,22 @@ contract L2GNS is GNS, L2GNSV1Storage, IL2GNS {
 
             // Update pool: constant nSignal, vSignal can change (with slippage protection)
             // Buy all signal from the new deployment
-            // forge-lint: disable-next-line(unused-return)
-            (subgraphData.vSignal, ) = curation.mint(_subgraphDeploymentID, tokensWithTax, _signalOutMin);
+            uint256 curationTax;
+            (subgraphData.vSignal, curationTax) = curation.mint(_subgraphDeploymentID, tokensWithTax, _signalOutMin);
+            require(subgraphData.vSignal != 0, "GNS: Upgrade minted no signal");
+
+            // Bound the price of the new signal and the tokens lost to rounding,
+            // independently of the caller-supplied _signalOutMin
+            uint256 tokensNet = tokensWithTax - curationTax;
+            uint256 tokensAfter = curation.signalToTokens(_subgraphDeploymentID, subgraphData.vSignal);
+            require(
+                tokensAfter <= subgraphData.vSignal * MAX_UPGRADE_SIGNAL_PRICE,
+                "GNS: Upgrade signal price too high"
+            );
+            require(
+                ((tokensNet - tokensAfter) * MAX_PPM) / tokensNet <= MAX_ROUNDING_ERROR,
+                "GNS: Upgrade rounding error too high"
+            );
 
             // forge-lint: disable-next-line(reentrancy-events)
             emit SubgraphUpgraded(_subgraphID, subgraphData.vSignal, tokensWithTax, _subgraphDeploymentID);
@@ -308,9 +328,11 @@ contract L2GNS is GNS, L2GNSV1Storage, IL2GNS {
             uint256 tokensAfter = curation.tokensToSignalToTokensNoTax(subgraphData.subgraphDeploymentID, _tokensIn);
             roundingError = ((_tokensIn - tokensAfter) * MAX_PPM) / _tokensIn;
         }
+        // A subgraph with name signal but no version signal can't price new deposits
+        bool stranded = subgraphData.vSignal == 0 && subgraphData.nSignal != 0;
         // If subgraph transfer wasn't finished, we should send the tokens to the curator
         // forge-lint: disable-next-line(uninitialized-local)
-        if (!transferData.l2Done || subgraphData.disabled || roundingError > MAX_ROUNDING_ERROR) {
+        if (!transferData.l2Done || subgraphData.disabled || stranded || roundingError > MAX_ROUNDING_ERROR) {
             // forge-lint: disable-next-line(erc20-unchecked-transfer)
             graphToken().transfer(_curator, _tokensIn);
             // forge-lint: disable-next-line(reentrancy-events)

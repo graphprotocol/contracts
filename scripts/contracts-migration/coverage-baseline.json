@@ -71,7 +71,6 @@
       "onlySubgraphAuth",
       "ownerOf",
       "publishNewSubgraph",
-      "publishNewVersion",
       "setCounterpartGNSAddress",
       "setOwnerTaxPercentage",
       "tokensToNSignal",

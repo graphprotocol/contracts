@@ -59,6 +59,8 @@ interface IL2GNSLike {
 
     function ownerTaxPercentage() external view returns (uint32);
 
+    function MAX_UPGRADE_SIGNAL_PRICE() external view returns (uint256);
+
     function setOwnerTaxPercentage(uint32 ownerTaxPercentage) external;
 
     function nextAccountSeqID(address account) external view returns (uint256);
@@ -68,8 +70,6 @@ interface IL2GNSLike {
         bytes32 versionMetadata,
         bytes32 subgraphMetadata
     ) external;
-
-    function publishNewVersion(uint256 subgraphID, bytes32 subgraphDeploymentID, bytes32 versionMetadata) external;
 
     function publishNewVersion(
         uint256 subgraphID,

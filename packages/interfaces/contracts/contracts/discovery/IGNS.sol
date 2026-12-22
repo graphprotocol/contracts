@@ -93,14 +93,6 @@ interface IGNS {
     ) external;
 
     /**
-     * @notice Publish a new version of an existing subgraph.
-     * @param subgraphID Subgraph ID
-     * @param subgraphDeploymentID Subgraph deployment ID of the new version
-     * @param versionMetadata IPFS hash for the subgraph version metadata
-     */
-    function publishNewVersion(uint256 subgraphID, bytes32 subgraphDeploymentID, bytes32 versionMetadata) external;
-
-    /**
      * @notice Deprecate a subgraph. The bonding curve is destroyed, the vSignal is burned, and the GNS
      * contract holds the GRT from burning the vSignal, which all curators can withdraw manually.
      * Can only be done by the subgraph owner.
@@ -167,6 +159,7 @@ interface IGNS {
 
     /**
      * @notice Calculate subgraph signal to be returned for an amount of tokens.
+     * @dev Reverts when the subgraph has name signal but no version signal, including deprecated subgraphs whose curators have not withdrawn.
      * @param subgraphID Subgraph ID
      * @param tokensIn Tokens being exchanged for subgraph signal
      * @return Amount of version signal that can be bought
@@ -186,6 +179,7 @@ interface IGNS {
 
     /**
      * @notice Calculate subgraph signal to be returned for an amount of subgraph deployment signal.
+     * @dev Reverts when the subgraph has name signal but no version signal, including deprecated subgraphs whose curators have not withdrawn.
      * @param subgraphID Subgraph ID
      * @param vSignalIn Amount of subgraph deployment signal to exchange for subgraph signal
      * @return Amount of subgraph signal that can be bought
