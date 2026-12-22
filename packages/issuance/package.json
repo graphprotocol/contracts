@@ -38,7 +38,8 @@
     "lint:md": "markdownlint --fix --ignore-path ../../.gitignore '**/*.md'; prettier -w --cache --log-level warn '**/*.md'",
     "lint:json": "prettier -w --cache --log-level warn '**/*.json'",
     "verify": "hardhat verify",
-    "forge:build": "forge build"
+    "forge:build": "forge build",
+    "prepublishOnly": "pnpm run build"
   },
   "files": [
     "addresses.json",
