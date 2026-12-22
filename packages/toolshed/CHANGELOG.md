@@ -1,5 +1,19 @@
 # @graphprotocol/toolshed
 
+## 1.2.3
+
+### Patch Changes
+
+- Updated dependencies [2686916]
+- Updated dependencies [a4c3c06]
+- Updated dependencies [7dde3e7]
+- Updated dependencies [3e3be17]
+- Updated dependencies [6da4c4e]
+- Updated dependencies [85c8054]
+  - @graphprotocol/address-book@1.6.0
+  - @graphprotocol/interfaces@1.0.0
+  - @graphprotocol/issuance@1.1.0
+
 ## 1.1.2
 
 ### Patch Changes

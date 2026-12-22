@@ -1,6 +1,6 @@
 {
   "name": "@graphprotocol/graph-token",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "The Graph token and bridge escrow contracts",
   "license": "GPL-2.0-or-later",
   "repository": {

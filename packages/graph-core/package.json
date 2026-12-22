@@ -1,6 +1,6 @@
 {
   "name": "@graphprotocol/graph-core",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "The Graph governance and proxy contracts",
   "license": "GPL-2.0-or-later",
   "repository": {

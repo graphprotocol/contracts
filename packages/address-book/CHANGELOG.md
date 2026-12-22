@@ -1,5 +1,16 @@
 # @graphprotocol/address-book
 
+## 1.6.0
+
+### Minor Changes
+
+- a4c3c06: Add the GraphCurationToken and SubgraphNFTDescriptor addresses for Arbitrum One and Arbitrum Sepolia to the horizon address book.
+- 85c8054: Add the L1 deployment addresses (`@graphprotocol/address-book/legacy/addresses.json`) for Ethereum mainnet and Sepolia.
+
+### Patch Changes
+
+- 2686916: Update the Arbitrum One implementations of L2GNS, L2Curation and RewardsManager after their upgrade, and fix the outdated L2GNS and L2Curation implementation entries in the subgraph-service address book.
+
 ## 1.5.0
 
 ### Minor Changes
