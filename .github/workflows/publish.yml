@@ -32,7 +32,10 @@ on:
           - address-book
           - graph-core
           - graph-token
+          - horizon
           - interfaces
+          - issuance
+          - subgraph-service
           - toolshed
       tag:
         description: 'Tag to publish'

@@ -166,7 +166,7 @@ gh workflow run publish.yml -f package=interfaces -f tag=latest -f dry_run=false
 
 Inputs:
 
-- `package` — the workspace package to publish (one of `address-book`, `graph-core`, `graph-token`, `interfaces`, `toolshed`).
+- `package` — the workspace package to publish (one of `address-book`, `graph-core`, `graph-token`, `horizon`, `interfaces`, `issuance`, `subgraph-service`, `toolshed`).
 - `tag` — npm dist-tag. Use `latest` for stable releases; use a custom tag (`dips`, `sepolia`, `next`, …) for pre-releases so the stable channel isn't overwritten.
 - `dry_run` — when `true`, validates the workflow without consuming a version or pushing a git tag.
 
