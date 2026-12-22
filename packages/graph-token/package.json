@@ -34,7 +34,7 @@
     "@graphprotocol/graph-core": "workspace:^",
     "@graphprotocol/interfaces": "workspace:^",
     "@openzeppelin/contracts": "3.4.2",
-    "@openzeppelin/contracts-upgradeable": "3.4.2",
+    "@openzeppelin/contracts-upgradeable": "4.9.6",
     "arbos-precompiles": "^1.0.2"
   },
   "devDependencies": {
