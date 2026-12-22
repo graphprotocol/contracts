@@ -37,12 +37,34 @@
     "L2Curation": {
       "address": "0x22d78fb4bc72e191C765807f8891B5e1785C8014",
       "proxy": "graph",
-      "implementation": "0xc4Ce508c8fda35C597CC78e3604261110fc4c957"
+      "implementation": "0x065fec68482df1be2b44d7bb6044b0fda7f870f5",
+      "proxyDeployment": {
+        "verified": "https://arbiscan.io/address/0x22d78fb4bc72e191C765807f8891B5e1785C8014#code"
+      },
+      "implementationDeployment": {
+        "txHash": "0x71b533498f169ef29c531bfceb82c1b5a90051f756a27e77c688649de09f092d",
+        "argsData": "0x",
+        "bytecodeHash": "0x91d2451c8381c9936e52750b04f7c3b97e0dbc0f08b994dad54448ed47bd2867",
+        "blockNumber": 535403437,
+        "timestamp": "2026-12-21T15:51:54.000Z",
+        "verified": "https://arbiscan.io/address/0x065fec68482df1be2b44d7bb6044b0fda7f870f5#code"
+      }
     },
     "L2GNS": {
       "address": "0xec9A7fb6CbC2E41926127929c2dcE6e9c5D33Bec",
       "proxy": "graph",
-      "implementation": "0x9B81c7C5A21E65b849FD487540B0A82d3b97b2c7"
+      "implementation": "0xd34111b2655226bc08d9150ef117c9fce113bf3d",
+      "implementationDeployment": {
+        "txHash": "0x6cabe4630202807660936a33ca49bb3396e58f9d35c43d3515323983b92b7dc5",
+        "argsData": "0x",
+        "bytecodeHash": "0x374ec6acebdfb65057545d1e1d481f574824ec88e19568480c8e71f452473491",
+        "blockNumber": 535403461,
+        "timestamp": "2026-12-21T15:52:00.000Z",
+        "verified": "https://arbiscan.io/address/0xd34111b2655226bc08d9150ef117c9fce113bf3d#code"
+      },
+      "proxyDeployment": {
+        "verified": "https://arbiscan.io/address/0xec9A7fb6CbC2E41926127929c2dcE6e9c5D33Bec#code"
+      }
     },
     "SubgraphNFT": {
       "address": "0x3FbD54f0cc17b7aE649008dEEA12ed7D2622B23f"
