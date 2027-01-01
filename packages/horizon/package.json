@@ -64,7 +64,7 @@
     "eslint": "catalog:",
     "ethers": "catalog:",
     "forge-std": "catalog:",
-    "glob": "^11.0.1",
+    "glob": "^15.0.14",
     "hardhat": "catalog:",
     "hardhat-contract-sizer": "^2.10.0",
     "hardhat-gas-reporter": "^1.0.8",
